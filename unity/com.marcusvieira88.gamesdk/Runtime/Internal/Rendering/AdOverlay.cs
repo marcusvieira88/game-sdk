@@ -30,6 +30,8 @@ namespace Marcusvieira88.GameAds.Internal
         private Text rewardText;
 
         private GameObject banner;
+        private OfferwallView offerwall;
+        private OfferwallCallbacks offerwallCallbacks;
 
         public AdOverlay(Transform owner, IClock clock)
         {
@@ -37,7 +39,8 @@ namespace Marcusvieira88.GameAds.Internal
             this.clock = clock;
         }
 
-        public bool IsShowingFullscreen => fullscreen != null;
+        public bool IsShowingFullscreen => fullscreen != null || offerwall != null;
+        public bool IsShowingOfferwall => offerwall != null;
 
         // ---------------------------------------------------------------- full screen
 
@@ -134,6 +137,10 @@ namespace Marcusvieira88.GameAds.Internal
                 closeLabel.text = completed ? "Close  ×" : $"Skip · reward in {remaining}s";
                 rewardText.text = completed ? $"Reward earned: {rewardLabel}" : $"Watch to earn: {rewardLabel}";
                 rewardChip.color = completed ? UiKit.Success : new Color(0, 0, 0, 0.62f);
+                // Fit the chip to its text so longer reward names are never cut off.
+                var chip = rewardChip.rectTransform;
+                var maxWidth = ((RectTransform)chip.parent).rect.width - 36;
+                chip.sizeDelta = new Vector2(Mathf.Clamp(rewardText.preferredWidth + 36, 320, Mathf.Max(320, maxWidth)), chip.sizeDelta.y);
             }
             else
             {
@@ -211,6 +218,36 @@ namespace Marcusvieira88.GameAds.Internal
             banner = null;
         }
 
+        // ---------------------------------------------------------------- offer wall
+
+        public void ShowOfferwall(OfferwallCallbacks cb)
+        {
+            if (offerwall != null) CloseOfferwall();
+            EnsureCanvas();
+            UiKit.EnsureEventSystem();
+            offerwallCallbacks = cb;
+            offerwall = new OfferwallView(canvas.transform, new OfferwallCallbacks
+            {
+                Start = id => offerwallCallbacks?.Start?.Invoke(id),
+                Retry = () => offerwallCallbacks?.Retry?.Invoke(),
+                Closed = CloseOfferwall,
+            });
+        }
+
+        public void SetOfferwallLoading() => offerwall?.SetLoading();
+        public void SetOfferwallError(string message) => offerwall?.SetError(message);
+        public void SetOffers(OfferWallData wall) => offerwall?.SetOffers(wall);
+
+        public void CloseOfferwall()
+        {
+            if (offerwall == null) return;
+            var cb = offerwallCallbacks;
+            offerwall.Destroy();
+            offerwall = null;
+            offerwallCallbacks = null;
+            cb?.Closed?.Invoke();
+        }
+
         // ---------------------------------------------------------------- canvas
 
         private void EnsureCanvas()
@@ -232,6 +269,7 @@ namespace Marcusvieira88.GameAds.Internal
         {
             HideBanner();
             if (fullscreen != null) CloseFullscreen();
+            CloseOfferwall();
             if (canvas != null) Object.Destroy(canvas.gameObject);
             canvas = null;
         }

@@ -77,6 +77,8 @@ namespace Marcusvieira88.GameAds.Internal
         public float RewardPollIntervalSec = 30;
         public float EventFlushIntervalSec = 10;
         public int EventBatchSize = 20;
+        /// <summary>The full-page offer wall. Off when the server doesn't mention it (older servers).</summary>
+        public bool OfferwallEnabled;
         public readonly Dictionary<AdPlacement, PlacementConfig> Placements = new Dictionary<AdPlacement, PlacementConfig>
         {
             [AdPlacement.Banner] = new PlacementConfig { IntervalSec = 30 },
@@ -96,6 +98,7 @@ namespace Marcusvieira88.GameAds.Internal
             config.RewardPollIntervalSec = Mathf.Max(5, (float)d.Num("rewardPollIntervalSec", 30));
             config.EventFlushIntervalSec = Mathf.Max(1, (float)d.Num("eventFlushIntervalSec", 10));
             config.EventBatchSize = Mathf.Clamp(d.Int("eventBatchSize", 20), 1, 100);
+            config.OfferwallEnabled = d.Obj("offerwall")?.Bool("enabled") ?? false;
             var placements = d.Obj("placements");
             foreach (AdPlacement p in Enum.GetValues(typeof(AdPlacement)))
             {

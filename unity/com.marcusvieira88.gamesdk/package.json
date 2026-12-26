@@ -1,8 +1,8 @@
 {
   "name": "com.marcusvieira88.gamesdk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "displayName": "Game SDK (in-game ads)",
-  "description": "Banner, interstitial and rewarded ads for Unity games, with batched tracking and reliable reward delivery. No third-party dependencies.",
+  "description": "Banner, interstitial and rewarded ads plus a full-page offer wall for Unity games, with batched tracking and reliable reward delivery. No third-party dependencies.",
   "unity": "6000.0",
   "dependencies": {
     "com.unity.ugui": "2.0.0"

@@ -67,6 +67,7 @@ namespace Marcusvieira88.GameAds.Internal
     {
         public Action Ticked;
         public Action<bool> Paused;
+        public Action<bool> Focused;
         public Action Quitting;
 
         public static SdkRunner Create()
@@ -78,6 +79,8 @@ namespace Marcusvieira88.GameAds.Internal
 
         private void Update() => Ticked?.Invoke();
         private void OnApplicationPause(bool paused) => Paused?.Invoke(paused);
+        // Desktop games lose focus (not pause) when the player switches to the browser and back.
+        private void OnApplicationFocus(bool focused) => Focused?.Invoke(focused);
         private void OnApplicationQuit() => Quitting?.Invoke();
     }
 }

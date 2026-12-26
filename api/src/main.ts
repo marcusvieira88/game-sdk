@@ -26,7 +26,7 @@ export function buildOpenApi(app: NestExpressApplication) {
     .setDescription(
       'Backend for the in-game ads SDK: session init, ad serving, tracking events and reward grants.',
     )
-    .setVersion('0.1.0')
+    .setVersion('0.2.0')
     .addBearerAuth()
     .build();
   return SwaggerModule.createDocument(app, config);

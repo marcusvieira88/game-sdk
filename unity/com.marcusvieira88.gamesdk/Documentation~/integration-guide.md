@@ -17,7 +17,7 @@ The API seeds a demo app with the key **`app_dogpark_dev`**.
 *Window > Package Manager > + > Add package from git URL…*
 
 ```
-https://github.com/marcusvieira88/game-sdk.git?path=/unity/com.marcusvieira88.gamesdk#v0.1.0
+https://github.com/marcusvieira88/game-sdk.git?path=/unity/com.marcusvieira88.gamesdk#v0.2.0
 ```
 
 To work on the SDK itself, use a local path instead: `"com.marcusvieira88.gamesdk": "file:../path/to/unity/com.marcusvieira88.gamesdk"` in `Packages/manifest.json`.
@@ -75,6 +75,20 @@ GameSdk.HideBanner();
 
 Full-screen ads use the SDK's own canvas (sort order 32000) and real time, so they work even if you pause with `Time.timeScale = 0`. Use `OnAdShown` and `OnAdClosed` to pause and resume your game. Banners only count impressions while their slot is active in the hierarchy.
 
+### Offer wall
+
+A full page with up to 3 games the player can try. Each game has goals (*install and open*, *finish level 10*, …), and each goal pays a reward. Give it a button of its own:
+
+```csharp
+offersButton.gameObject.SetActive(GameSdk.IsOfferwallAvailable);
+offersButton.onClick.AddListener(() => GameSdk.ShowOfferwall("main_menu"));
+
+GameSdk.OnOfferwallOpened += () => Time.timeScale = 0;
+GameSdk.OnOfferwallClosed += () => Time.timeScale = 1;
+```
+
+**Play & earn** opens the game's store page in the browser. The advertiser reports each goal to the API, and the reward reaches the game through `OnRewardGrantRequested`, the same handler as rewarded ads. The SDK checks for new rewards, and refreshes the wall, whenever the game regains focus. With the local API, the demo store page has buttons that simulate each goal.
+
 ## 6. Credit rewards correctly
 
 Rewards are **at least once**: the same grant can arrive again after a crash or a lost acknowledgement. Make crediting idempotent:
@@ -92,7 +106,7 @@ void OnReward(RewardGrant grant)
 }
 ```
 
-The grant is raised after the ad closes, so your reward feedback is visible. Your server can also receive the same grant as a signed postback; see the API README.
+The grant is raised after the ad closes, so your reward feedback is visible. Offer wall rewards use the same grants, so this one handler covers them too. Your server can also receive the same grant as a signed postback; see the API README.
 
 ## 7. Check it works
 

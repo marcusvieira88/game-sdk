@@ -48,6 +48,8 @@ export interface SdkRemoteConfig {
   enabled: boolean;
   disabledReason: string | null;
   placements: Record<'banner' | 'interstitial' | 'rewarded', PlacementConfig>;
+  /** The full-page offer wall ("play games, earn rewards"). */
+  offerwall: { enabled: boolean };
   rewardPollIntervalSec: number;
   eventFlushIntervalSec: number;
   eventBatchSize: number;
@@ -122,6 +124,7 @@ export class InitService {
           interstitial: { enabled: true, intervalSec: dev ? 20 : 90 },
           rewarded: { enabled: true, intervalSec: 0 },
         },
+        offerwall: { enabled: app.enabled },
         rewardPollIntervalSec: 30,
         eventFlushIntervalSec: 10,
         eventBatchSize: 20,

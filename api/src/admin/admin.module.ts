@@ -53,6 +53,14 @@ export interface DashboardStats {
   sessionsToday: number;
   campaigns: CampaignStats[];
   placements: Array<{ placement: string; served: number; impressions: number }>;
+  offers: Array<{
+    id: string;
+    game: string;
+    started: number;
+    completed: number;
+    stepsReached: number;
+    paidOut: number;
+  }>;
   recentGrants: Array<{
     id: string;
     installId: string;
@@ -96,6 +104,13 @@ export class AdminController {
       GROUP BY c.id ORDER BY served DESC`);
     const placements = await q<DashboardStats['placements']>(`
       SELECT placement, COUNT(*) AS served, COUNT(impressedAt) AS impressions FROM impressions GROUP BY placement`);
+    const offers = await q<DashboardStats['offers']>(`
+      SELECT o.id, o.game,
+        (SELECT COUNT(*) FROM offer_progress p WHERE p.offerId = o.id) AS started,
+        (SELECT COUNT(*) FROM offer_progress p WHERE p.offerId = o.id AND p.completedAt IS NOT NULL) AS completed,
+        (SELECT COUNT(*) FROM grants g JOIN offer_progress p ON g.impressionId LIKE p.id || ':%' WHERE p.offerId = o.id) AS stepsReached,
+        (SELECT COALESCE(SUM(g.amount), 0) FROM grants g JOIN offer_progress p ON g.impressionId LIKE p.id || ':%' WHERE p.offerId = o.id) AS paidOut
+      FROM offers o ORDER BY o.weight DESC`);
     const recentGrants = await q<DashboardStats['recentGrants']>(
       'SELECT id, installId, rewardType, amount, status, createdAt FROM grants ORDER BY createdAt DESC LIMIT 15',
     );
@@ -107,6 +122,7 @@ export class AdminController {
       sessionsToday,
       campaigns,
       placements,
+      offers,
       recentGrants,
       postbacks,
     };
@@ -140,6 +156,9 @@ function renderDashboard(s: DashboardStats): string {
     }),
     { served: 0, imp: 0, clicks: 0, grants: 0 },
   );
+  // Every reached offer goal is a grant too.
+  const allGrants =
+    totals.grants + s.offers.reduce((n, o) => n + Number(o.stepsReached), 0);
   const tile = (label: string, value: string) =>
     `<div class="tile"><div class="v">${value}</div><div class="l">${label}</div></div>`;
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -158,11 +177,13 @@ th{color:var(--soft);font-weight:550;font-size:13px}td.n,th.n{text-align:right}
 .pill{padding:2px 8px;border-radius:99px;font-size:12px;background:var(--line)}.ok{color:#2f9e57}.bad{color:#d64545}
 </style></head><body><main>
 <h1>Game SDK admin</h1><p class="sub">Live numbers from the local API. Refreshes every 10 s.</p>
-<div class="tiles">${tile('Installs', String(s.installs))}${tile('Active (24 h)', String(s.sessionsToday))}${tile('Ads served', String(totals.served))}${tile('Impressions', String(totals.imp))}${tile('CTR', pct(totals.clicks, totals.imp))}${tile('Rewards granted', String(totals.grants))}</div>
+<div class="tiles">${tile('Installs', String(s.installs))}${tile('Active (24 h)', String(s.sessionsToday))}${tile('Ads served', String(totals.served))}${tile('Impressions', String(totals.imp))}${tile('CTR', pct(totals.clicks, totals.imp))}${tile('Rewards granted', String(allGrants))}</div>
 <div class="card"><h2>Campaigns</h2><table><tr><th>Advertiser</th><th class="n">Served</th><th class="n">Impressions</th><th class="n">Clicks</th><th class="n">CTR</th><th class="n">Completes</th><th class="n">Grants</th></tr>
 ${s.campaigns.map((c) => `<tr><td>${esc(c.advertiser)}</td><td class="n">${c.served}</td><td class="n">${c.impressions}</td><td class="n">${c.clicks}</td><td class="n">${pct(c.clicks, c.impressions)}</td><td class="n">${c.completes}</td><td class="n">${c.grants}</td></tr>`).join('')}</table></div>
 <div class="card"><h2>Placements</h2><table><tr><th>Placement</th><th class="n">Served</th><th class="n">Impressions</th><th class="n">Show rate</th></tr>
 ${s.placements.map((p) => `<tr><td>${esc(p.placement)}</td><td class="n">${p.served}</td><td class="n">${p.impressions}</td><td class="n">${pct(p.impressions, p.served)}</td></tr>`).join('') || '<tr><td colspan="4">No ads served yet</td></tr>'}</table></div>
+<div class="card"><h2>Offer wall</h2><table><tr><th>Game</th><th class="n">Started</th><th class="n">Goals reached</th><th class="n">Completed</th><th class="n">Paid out</th></tr>
+${s.offers.map((o) => `<tr><td>${esc(o.game)}</td><td class="n">${o.started}</td><td class="n">${o.stepsReached}</td><td class="n">${o.completed}</td><td class="n">${Number(o.paidOut).toLocaleString('en-US')}</td></tr>`).join('') || '<tr><td colspan="5">No offers</td></tr>'}</table></div>
 <div class="card"><h2>Recent reward grants</h2><table><tr><th>Grant</th><th>Install</th><th>Reward</th><th class="n">Amount</th><th>Status</th><th>Created</th></tr>
 ${s.recentGrants.map((g) => `<tr><td>${esc(g.id.slice(0, 16))}…</td><td>${esc(g.installId.slice(0, 12))}…</td><td>${esc(g.rewardType)}</td><td class="n">${g.amount}</td><td><span class="pill">${esc(g.status)}</span></td><td>${esc(g.createdAt)}</td></tr>`).join('') || '<tr><td colspan="6">None yet</td></tr>'}</table></div>
 <div class="card"><h2>Reward postbacks</h2><table><tr><th>Grant</th><th>Status</th><th class="n">Attempts</th><th class="n">HTTP</th><th>Last error</th></tr>

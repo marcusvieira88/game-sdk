@@ -10,7 +10,7 @@ namespace Marcusvieira88.GameAds.Internal
     /// </summary>
     internal sealed class SdkCore
     {
-        public const string Version = "0.1.0";
+        public const string Version = "0.2.0";
         private const double SessionRefreshMarginSec = 120;
         private const double DisabledRecheckSec = 300;
 
@@ -21,6 +21,7 @@ namespace Marcusvieira88.GameAds.Internal
         public readonly EventQueue Events;
         public readonly RewardManager Rewards;
         public readonly FrequencyCapper Caps = new FrequencyCapper();
+        public readonly OfferwallController Offerwall;
 
         private readonly IStorage storage;
         private readonly IClock clock;
@@ -51,6 +52,11 @@ namespace Marcusvieira88.GameAds.Internal
             Events = new EventQueue(Api, storage, clock, Log);
             Rewards = new RewardManager(Api, Events, storage, clock, Log) { CanRaise = () => !presenter.IsShowingFullscreen };
 
+            Offerwall = new OfferwallController(Api, transport, presenter, Events, Rewards, Log, () => OpenUrl);
+            Offerwall.Opened += () => Post(() => OfferwallOpened?.Invoke());
+            Offerwall.Closed += () => Post(() => OfferwallClosed?.Invoke());
+            Offerwall.Failed += e => Post(() => OfferwallFailed?.Invoke(e));
+
             Ads.Loaded += info => Post(() => AdLoaded?.Invoke(info));
             Ads.Failed += (p, e) => Post(() => AdFailed?.Invoke(p, e));
             Rewards.GrantRequested += g => Post(() => RewardGrantRequested?.Invoke(g));
@@ -61,6 +67,8 @@ namespace Marcusvieira88.GameAds.Internal
         public event Action<AdPlacement, SdkError> AdFailed;
         public event Action<RewardGrant> RewardGrantRequested;
         public event Action<SdkError> Error;
+        public event Action OfferwallOpened, OfferwallClosed;
+        public event Action<SdkError> OfferwallFailed;
 
         /// <summary>Opening click URLs is swappable so tests don't launch a browser.</summary>
         public Action<string> OpenUrl { get; set; } = Application.OpenURL;
@@ -133,8 +141,17 @@ namespace Marcusvieira88.GameAds.Internal
             }
         }
 
+        /// <summary>Back from another app (e.g. the store page): fetch rewards and refresh the offer wall.</summary>
+        public void OnFocus(bool focused)
+        {
+            if (!focused || Status.State != SdkState.Ready) return;
+            Rewards.PollSoon();
+            Offerwall.Refresh();
+        }
+
         public void Shutdown()
         {
+            Offerwall.Close();
             Events.Save();
             Rewards.Save();
             Ads.Active = false;
@@ -252,6 +269,7 @@ namespace Marcusvieira88.GameAds.Internal
 
         private void Disable(string reason)
         {
+            Offerwall.Close();
             Ads.Active = false;
             Ads.Clear();
             ClearBanner();
@@ -429,6 +447,25 @@ namespace Marcusvieira88.GameAds.Internal
                     FailAd(p, SdkErrorCode.NotInitialized, $"SDK is not initialized ({Status})");
                     return false;
             }
+        }
+
+        // ---------------------------------------------------------------- offer wall
+
+        public bool IsOfferwallAvailable => Status.State == SdkState.Ready && Config.OfferwallEnabled;
+
+        public void ShowOfferwall(string context)
+        {
+            SdkError error = null;
+            if (Status.State != SdkState.Ready) error = new SdkError(SdkErrorCode.NotReady, $"SDK is not ready ({Status})");
+            else if (!Config.OfferwallEnabled) error = new SdkError(SdkErrorCode.PlacementDisabled, "The offer wall is switched off in remote config");
+            else if (presenter.IsShowingFullscreen) error = new SdkError(SdkErrorCode.AlreadyShowing, "Something else is already on screen");
+            if (error != null)
+            {
+                Log.Verbose("Offer wall: " + error.Message);
+                Post(() => OfferwallFailed?.Invoke(error));
+                return;
+            }
+            Offerwall.Open(context);
         }
 
         // ---------------------------------------------------------------- misc

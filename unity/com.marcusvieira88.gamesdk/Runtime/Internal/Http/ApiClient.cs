@@ -42,6 +42,11 @@ namespace Marcusvieira88.GameAds.Internal
         public void ClaimReward(string impressionId, Action<HttpResponse> done) =>
             Authed("POST", "/v1/rewards/claim", new Dictionary<string, object> { ["impressionId"] = impressionId }, done);
 
+        public void GetOffers(Action<HttpResponse> done) => Authed("GET", "/v1/offers", null, done);
+
+        public void StartOffer(string offerId, Action<HttpResponse> done) =>
+            Authed("POST", "/v1/offers/" + Uri.EscapeDataString(offerId) + "/start", new Dictionary<string, object>(), done);
+
         public void PendingRewards(Action<HttpResponse> done) => Authed("GET", "/v1/rewards/pending", null, done);
 
         public void AcknowledgeRewards(IList<string> grantIds, Action<HttpResponse> done) =>

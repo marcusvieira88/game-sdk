@@ -38,7 +38,7 @@ export class Campaign {
   @Column('boolean', { default: true }) active!: boolean;
   /** Relative chance of being picked among eligible campaigns. */
   @Column('integer', { default: 10 }) weight!: number;
-  /** Max impressions of this campaign per install per hour. */
+  /** Max impressions of this campaign per install, per format, per hour. */
   @Column('integer', { default: 3 }) frequencyCapPerHour!: number;
   @Column('text') clickUrl!: string;
   @Column('text', { nullable: true }) rewardType!: string | null;
@@ -121,6 +121,7 @@ export class Grant {
   @Column('text') appId!: string;
   @Column('text') installId!: string;
   @Column('text', { nullable: true }) userId!: string | null;
+  /** What earned it: a rewarded impression id, or `<offerProgressId>:<stepId>` for an offer step. */
   @Index({ unique: true }) @Column('text') impressionId!: string;
   @Column('text') rewardType!: string;
   @Column('integer') amount!: number;
@@ -146,6 +147,51 @@ export class PostbackAttempt {
   @CreateDateColumn() createdAt!: Date;
 }
 
+/** One goal inside an offer, e.g. "Reach level 10", with its own reward. */
+export interface OfferStep {
+  id: string;
+  title: string;
+  amount: number;
+}
+
+/**
+ * A "play another game and earn rewards" offer shown on the full-page offer wall.
+ * The advertiser's game reports progress with signed conversion postbacks.
+ */
+@Entity('offers')
+export class Offer {
+  @PrimaryColumn('text') id!: string;
+  @Column('text') advertiser!: string;
+  /** Name of the advertised game. */
+  @Column('text') game!: string;
+  @Column('text') tagline!: string;
+  /** Artwork slug: `<art>-icon.png` and `<art>-hero.png` under /creatives. */
+  @Column('text') art!: string;
+  @Column('text') accentColor!: string;
+  @Column('text') rewardType!: string;
+  @Column('simple-json') steps!: OfferStep[];
+  @Column('boolean', { default: true }) active!: boolean;
+  /** Higher first when choosing which offers to show. */
+  @Column('integer', { default: 10 }) weight!: number;
+  /** Shared with the advertiser to sign conversion postbacks. */
+  @Column('text') conversionSecret!: string;
+}
+
+/** An install that started an offer, and the steps it has completed so far. */
+@Entity('offer_progress')
+@Index(['installId', 'offerId'], { unique: true })
+export class OfferProgress {
+  /** Also the click id handed to the advertiser. */
+  @PrimaryColumn('text') id!: string;
+  @Column('text') appId!: string;
+  @Column('text') installId!: string;
+  @Column('text', { nullable: true }) userId!: string | null;
+  @Column('text') offerId!: string;
+  @Column('simple-json') completedSteps!: string[];
+  @Column('datetime') startedAt!: Date;
+  @Column('datetime', { nullable: true }) completedAt!: Date | null;
+}
+
 export const ENTITIES = [
   App,
   Campaign,
@@ -155,4 +201,6 @@ export const ENTITIES = [
   EventRecord,
   Grant,
   PostbackAttempt,
+  Offer,
+  OfferProgress,
 ];

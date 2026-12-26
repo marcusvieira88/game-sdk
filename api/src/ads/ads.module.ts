@@ -59,7 +59,7 @@ export class AdsService {
     private readonly config: ConfigService,
   ) {}
 
-  /** Picks an eligible creative (active campaign, under its frequency cap) and records the impression. */
+  /** Picks an eligible creative (active campaign, under its hourly cap for this format) and records the impression. */
   async serve(
     session: SessionClaims,
     placement: Placement,
@@ -78,6 +78,8 @@ export class AdsService {
         where: {
           installId: session.sub,
           campaignId: c.campaignId,
+          // Capped per format: rotating banners must not use up the rewarded ads the player asks for.
+          placement,
           servedAt: MoreThan(hourAgo),
         },
       });

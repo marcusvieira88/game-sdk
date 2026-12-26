@@ -209,6 +209,131 @@ const designs: Record<string, Painter> = {
         0.7,
       );
   },
+  // Match-3 bakery game: a big cupcake in a cloud of bubbles.
+  'bubble-bakery': (c, w, h) => {
+    c.verticalGradient(hex('#FFD6E8'), hex('#FF8FB8'));
+    const s = Math.min(w, h);
+    const cx = w * 0.5,
+      cy = h * 0.56;
+    // bubbles
+    const bubbles: Array<[number, number, number]> = [
+      [0.16, 0.3, 0.08],
+      [0.82, 0.22, 0.06],
+      [0.88, 0.62, 0.09],
+      [0.1, 0.72, 0.05],
+      [0.3, 0.14, 0.04],
+    ];
+    for (const [bx, by, br] of bubbles) {
+      c.fill(circle(w * bx, h * by, s * br), W, 0.35);
+      c.fill(
+        circle(w * bx - s * br * 0.35, h * by - s * br * 0.35, s * br * 0.25),
+        W,
+        0.8,
+      );
+    }
+    // wrapper: a trapezoid built from a rounded box minus two slanted cuts
+    const wrapper = (px: number, py: number) => {
+      const top = cy + s * 0.02,
+        bottom = cy + s * 0.3;
+      const t = Math.min(1, Math.max(0, (py - top) / (bottom - top)));
+      const half = s * (0.26 - 0.06 * t);
+      return Math.max(
+        Math.abs(px - cx) - half,
+        Math.max(top - py, py - bottom),
+      );
+    };
+    c.shape(wrapper, hex('#7BDFF2'), s * 0.014);
+    for (let i = -2; i <= 2; i++)
+      c.fill(
+        roundRect(
+          cx + i * s * 0.09,
+          cy + s * 0.16,
+          s * 0.012,
+          s * 0.12,
+          s * 0.01,
+        ),
+        hex('#4CC3D9'),
+        0.8,
+      );
+    // frosting swirl
+    c.shape(
+      ellipse(cx, cy - s * 0.02, s * 0.3, s * 0.11),
+      hex('#FFF4F8'),
+      s * 0.014,
+    );
+    c.shape(
+      ellipse(cx, cy - s * 0.12, s * 0.22, s * 0.09),
+      hex('#FFF4F8'),
+      s * 0.014,
+    );
+    c.shape(
+      ellipse(cx, cy - s * 0.21, s * 0.13, s * 0.07),
+      hex('#FFF4F8'),
+      s * 0.014,
+    );
+    // sprinkles and cherry
+    const sprinkle = ['#FF5D8F', '#FFD166', '#06D6A0', '#9B5DE5'];
+    for (let i = 0; i < 8; i++)
+      c.fill(
+        roundRect(
+          cx + Math.cos(i * 2.1) * s * 0.18,
+          cy - s * 0.05 - Math.abs(Math.sin(i * 1.7)) * s * 0.16,
+          s * 0.018,
+          s * 0.007,
+          s * 0.006,
+        ),
+        hex(sprinkle[i % 4]),
+      );
+    c.shape(
+      circle(cx + s * 0.02, cy - s * 0.31, s * 0.055),
+      hex('#E63946'),
+      s * 0.012,
+    );
+    c.fill(circle(cx, cy - s * 0.33, s * 0.015), W, 0.8);
+  },
+  // Idle space-farming game: a little planet with a sprout and a ring.
+  'galaxy-gardens': (c, w, h) => {
+    c.verticalGradient(hex('#10194A'), hex('#2B2D7C'));
+    sparkles(c, w, h, hex('#FFFFFF'), 9, 16);
+    const s = Math.min(w, h);
+    const cx = w * 0.5,
+      cy = h * 0.56;
+    const ring = subtract(
+      ellipse(cx, cy + s * 0.02, s * 0.42, s * 0.11),
+      ellipse(cx, cy + s * 0.02, s * 0.34, s * 0.07),
+    );
+    // back half of the ring, then the planet, then the front half
+    c.fill(
+      (px, py) => Math.max(ring(px, py), py - (cy + s * 0.02)),
+      hex('#D9A93E'),
+    );
+    c.shape(circle(cx, cy, s * 0.24), hex('#3DDC97'), s * 0.014);
+    c.fill(circle(cx - s * 0.08, cy - s * 0.06, s * 0.07), hex('#2BB37A'), 0.9);
+    c.fill(circle(cx + s * 0.1, cy + s * 0.08, s * 0.05), hex('#2BB37A'), 0.9);
+    c.shape(
+      (px, py) => Math.max(ring(px, py), cy + s * 0.02 - py),
+      hex('#FFD166'),
+      s * 0.01,
+    );
+    // sprout on top
+    c.shape(
+      roundRect(cx, cy - s * 0.3, s * 0.014, s * 0.08, s * 0.01),
+      hex('#2BB37A'),
+      s * 0.008,
+    );
+    c.shape(
+      ellipse(cx - s * 0.07, cy - s * 0.38, s * 0.07, s * 0.035),
+      hex('#7CF29C'),
+      s * 0.01,
+    );
+    c.shape(
+      ellipse(cx + s * 0.07, cy - s * 0.4, s * 0.07, s * 0.035),
+      hex('#7CF29C'),
+      s * 0.01,
+    );
+    // a tiny moon
+    c.shape(circle(w * 0.8, h * 0.22, s * 0.06), hex('#C8B6FF'), s * 0.01);
+  },
 };
 
 export const ADVERTISER_ART = Object.keys(designs);

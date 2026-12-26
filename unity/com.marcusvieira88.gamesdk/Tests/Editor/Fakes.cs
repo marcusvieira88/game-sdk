@@ -62,6 +62,12 @@ namespace Marcusvieira88.GameAds.Tests
         public long EventsStatus = 200;
         public long AckStatus = 200;
         public bool Enabled = true;
+        public bool OfferwallEnabled = true;
+        public long OffersStatus = 200;
+        public int OfferCount = 3;
+        public readonly HashSet<string> StartedOffers = new HashSet<string>();
+        /// <summary>Offer goals the "advertiser" has reported: offerId -> step ids.</summary>
+        public readonly Dictionary<string, HashSet<string>> ReachedSteps = new Dictionary<string, HashSet<string>>();
         public float InterstitialIntervalSec = 20;
         public double AdTtlSec = 1800;
 
@@ -107,6 +113,7 @@ namespace Marcusvieira88.GameAds.Tests
                                 ["interstitial"] = new Dictionary<string, object> { ["enabled"] = true, ["intervalSec"] = InterstitialIntervalSec },
                                 ["rewarded"] = new Dictionary<string, object> { ["enabled"] = true, ["intervalSec"] = 0 },
                             },
+                            ["offerwall"] = new Dictionary<string, object> { ["enabled"] = OfferwallEnabled },
                             ["rewardPollIntervalSec"] = 30,
                             ["eventFlushIntervalSec"] = 10,
                             ["eventBatchSize"] = 20,
@@ -165,6 +172,14 @@ namespace Marcusvieira88.GameAds.Tests
                     return Ok(Grant(grantId, imp));
                 }
 
+                case "/v1/offers":
+                {
+                    if (OffersStatus != 200) return Status(OffersStatus);
+                    var offers = new List<object>();
+                    for (var i = 1; i <= OfferCount; i++) offers.Add(Offer($"ofr_{i}"));
+                    return Ok(new Dictionary<string, object> { ["title"] = "Play games, earn rewards", ["subtitle"] = "Sub", ["offers"] = offers });
+                }
+
                 case "/v1/rewards/pending":
                     return Ok(GrantByImpression.Where(g => !Acked.Contains(g.Value)).Select(g => (object)Grant(g.Value, g.Key)).ToList());
 
@@ -176,7 +191,42 @@ namespace Marcusvieira88.GameAds.Tests
                     return Ok(new Dictionary<string, object> { ["acknowledged"] = n });
                 }
             }
+            if (uri.AbsolutePath.StartsWith("/v1/offers/") && uri.AbsolutePath.EndsWith("/start") && r.Method == "POST")
+            {
+                var id = uri.AbsolutePath.Split('/')[3];
+                StartedOffers.Add(id);
+                return Ok(new Dictionary<string, object> { ["clickId"] = "clk_" + id, ["clickUrl"] = $"http://localhost:3000/store/{id}?click=clk_{id}" });
+            }
             return Status(404);
+        }
+
+        private Dictionary<string, object> Offer(string id)
+        {
+            ReachedSteps.TryGetValue(id, out var reached);
+            var steps = new List<object>();
+            var earned = 0;
+            foreach (var (stepId, amount) in new[] { ("open", 100), ("level-10", 400), ("level-40", 1500) })
+            {
+                var done = reached != null && reached.Contains(stepId);
+                if (done) earned += amount;
+                steps.Add(new Dictionary<string, object> { ["id"] = stepId, ["title"] = stepId, ["amount"] = amount, ["done"] = done });
+            }
+            return new Dictionary<string, object>
+            {
+                ["id"] = id,
+                ["advertiser"] = "Studio",
+                ["game"] = "Game " + id,
+                ["tagline"] = "Fun",
+                ["iconUrl"] = $"http://localhost:3000/creatives/{id}-icon.png",
+                ["heroUrl"] = $"http://localhost:3000/creatives/{id}-hero.png",
+                ["accentColor"] = "#E8487F",
+                ["rewardType"] = "points",
+                ["rewardUnit"] = "points",
+                ["totalAmount"] = 2000,
+                ["earnedAmount"] = earned,
+                ["status"] = StartedOffers.Contains(id) ? "in_progress" : "new",
+                ["steps"] = steps,
+            };
         }
 
         private static Dictionary<string, object> Grant(string id, string imp) => new Dictionary<string, object>
@@ -201,7 +251,38 @@ namespace Marcusvieira88.GameAds.Tests
         public LoadedAd BannerAd;
         public int BannersShown;
 
-        public bool IsShowingFullscreen => Fullscreen != null;
+        public bool IsShowingFullscreen => Fullscreen != null || Offerwall != null;
+        public bool IsShowingOfferwall => Offerwall != null;
+
+        public OfferwallCallbacks Offerwall;
+        public OfferWallData Offers;
+        public string OfferwallState; // "loading", "error: ...", "offers"
+        public int OfferRenders;
+
+        public void ShowOfferwall(OfferwallCallbacks callbacks)
+        {
+            Offerwall = callbacks;
+            OfferwallState = "open";
+        }
+
+        public void SetOfferwallLoading() => OfferwallState = "loading";
+        public void SetOfferwallError(string message) => OfferwallState = "error: " + message;
+
+        public void SetOffers(OfferWallData wall)
+        {
+            Offers = wall;
+            OfferwallState = "offers";
+            OfferRenders++;
+        }
+
+        public void CloseOfferwall()
+        {
+            var cb = Offerwall;
+            Offerwall = null;
+            Offers = null;
+            OfferwallState = null;
+            cb?.Closed?.Invoke();
+        }
 
         public void ShowFullscreen(LoadedAd ad, PresenterCallbacks callbacks)
         {
@@ -253,6 +334,8 @@ namespace Marcusvieira88.GameAds.Tests
         public readonly List<AdInfo> Shown = new List<AdInfo>(), Closed = new List<AdInfo>(), Clicked = new List<AdInfo>();
         public readonly List<SdkError> Errors = new List<SdkError>();
         public readonly List<string> OpenedUrls = new List<string>();
+        public int OfferwallOpened, OfferwallClosed;
+        public readonly List<SdkError> OfferwallFailures = new List<SdkError>();
 
         public Harness(MemoryStorage storage = null, FakeApi server = null, FakeClock clock = null)
         {
@@ -269,6 +352,9 @@ namespace Marcusvieira88.GameAds.Tests
             Core.AdClosed += Closed.Add;
             Core.AdClicked += Clicked.Add;
             Core.Error += Errors.Add;
+            Core.OfferwallOpened += () => OfferwallOpened++;
+            Core.OfferwallClosed += () => OfferwallClosed++;
+            Core.OfferwallFailed += OfferwallFailures.Add;
         }
 
         public SdkState State => Core.Status.State;

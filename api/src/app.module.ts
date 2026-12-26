@@ -10,10 +10,11 @@ import { mkdirSync } from 'fs';
 import { dirname } from 'path';
 import { AdminModule } from './admin/admin.module';
 import { AdsModule } from './ads/ads.module';
-import { App, Campaign, Creative, ENTITIES } from './database/entities';
+import { App, Campaign, Creative, ENTITIES, Offer } from './database/entities';
 import { SeedService } from './database/seed';
 import { EventsModule } from './events/events.module';
 import { InitModule } from './init/init.module';
+import { OffersModule } from './offers/offers.module';
 import { PostbacksModule } from './postbacks/postbacks.module';
 import { RewardsModule } from './rewards/rewards.module';
 
@@ -44,7 +45,7 @@ export class HealthController {
         };
       },
     }),
-    TypeOrmModule.forFeature([App, Campaign, Creative]),
+    TypeOrmModule.forFeature([App, Campaign, Creative, Offer]),
     JwtModule.registerAsync({
       global: true,
       inject: [ConfigService],
@@ -60,6 +61,7 @@ export class HealthController {
     RewardsModule,
     PostbacksModule,
     AdminModule,
+    OffersModule,
   ],
   controllers: [HealthController],
   providers: [SeedService, { provide: APP_GUARD, useClass: ThrottlerGuard }],

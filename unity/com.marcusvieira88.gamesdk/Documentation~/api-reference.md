@@ -16,6 +16,8 @@ Namespace `Marcusvieira88.GameAds`. Everything else in the assembly is `internal
 | `void ShowRewarded(string rewardContext = null)` | Full-screen opt-in ad. Watching to the end leads to `OnRewardGrantRequested` |
 | `void ShowBanner(RectTransform slot)` | Render banners into `slot`, rotating them. Stops when the slot is destroyed |
 | `void HideBanner()` | Remove the banner |
+| `bool IsOfferwallAvailable` | The SDK is ready and the server has the offer wall switched on |
+| `void ShowOfferwall(string context = null)` | Full-page list of up to 3 games to try. `context` (where it was opened) is tracked. Goals the player reaches arrive as `OnRewardGrantRequested` |
 | `void TrackEvent(string name, IDictionary<string, object> props = null)` | Custom analytics event (batched) |
 | `void AcknowledgeGrant(string grantId)` | The game credited this grant; stop re-delivering it |
 | `void Shutdown()` | Stop and destroy SDK objects. State on disk is kept |
@@ -32,6 +34,9 @@ All are raised on the main thread, on the frame after the change.
 | `OnAdClicked(AdInfo)` | The player opened the advertiser page |
 | `OnAdClosed(AdInfo)` | A full-screen ad was dismissed (resume the game here) |
 | `OnAdFailed(AdPlacement, SdkError)` | Load or show failed, including no fill and frequency caps |
+| `OnOfferwallOpened` | The offer wall is on screen (pause the game here) |
+| `OnOfferwallClosed` | The player closed the offer wall (resume the game here) |
+| `OnOfferwallFailed(SdkError)` | The wall could not open: `NotReady`, `PlacementDisabled` (switched off by the server) or `AlreadyShowing` |
 | `OnRewardGrantRequested(RewardGrant)` | Credit the player, then call `AcknowledgeGrant`. May repeat: de-duplicate by `Id` |
 | `OnError(SdkError)` | Configuration, auth or connectivity problems |
 | `OnLog(SdkLogLevel, string)` | Every log line at or above `LogLevel` |

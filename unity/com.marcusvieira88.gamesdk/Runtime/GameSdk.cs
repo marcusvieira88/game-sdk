@@ -41,6 +41,13 @@ namespace Marcusvieira88.GameAds
         /// <summary>Credit the player, then call <see cref="AcknowledgeGrant"/>. May repeat after a restart: de-duplicate by id.</summary>
         public static event Action<RewardGrant> OnRewardGrantRequested;
 
+        /// <summary>The full-page offer wall opened. Pause the game here, like for a full-screen ad.</summary>
+        public static event Action OnOfferwallOpened;
+        /// <summary>The offer wall closed. Rewards for reached goals arrive later through <see cref="OnRewardGrantRequested"/>.</summary>
+        public static event Action OnOfferwallClosed;
+        /// <summary>The offer wall could not open, or offers could not be loaded or started.</summary>
+        public static event Action<SdkError> OnOfferwallFailed;
+
         public static event Action<SdkError> OnError;
 
         /// <summary>Every SDK log line at or above the configured level, for routing into the game's own logging.</summary>
@@ -81,9 +88,13 @@ namespace Marcusvieira88.GameAds
                 core.AdFailed += (p, e) => OnAdFailed?.Invoke(p, e);
                 core.RewardGrantRequested += g => OnRewardGrantRequested?.Invoke(g);
                 core.Error += e => OnError?.Invoke(e);
+                core.OfferwallOpened += () => OnOfferwallOpened?.Invoke();
+                core.OfferwallClosed += () => OnOfferwallClosed?.Invoke();
+                core.OfferwallFailed += e => OnOfferwallFailed?.Invoke(e);
 
                 runner.Ticked = () => Guard(() => core?.Tick(), "Tick");
                 runner.Paused = paused => Guard(() => core?.OnPause(paused), "OnPause");
+                runner.Focused = focused => Guard(() => core?.OnFocus(focused), "OnFocus");
                 runner.Quitting = () => Guard(() => { core?.Events.Save(); core?.Rewards.Save(); }, "Quit");
 
                 core.Start(config ?? GameSdkConfig.FromSettings());
@@ -123,6 +134,29 @@ namespace Marcusvieira88.GameAds
             Run(c => c.ShowFullscreen(AdPlacement.Rewarded, rewardContext), AdPlacement.Rewarded);
 
         /// <summary>Records a custom analytics event. Values should be strings, numbers or booleans.</summary>
+        /// <summary>True when the SDK is ready and the server has the offer wall switched on.</summary>
+        public static bool IsOfferwallAvailable
+        {
+            get
+            {
+                try
+                {
+                    return core != null && core.IsOfferwallAvailable;
+                }
+                catch (Exception e)
+                {
+                    Report(e);
+                    return false;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Opens the full-page offer wall: two or three other games, each with goals (for example "Reach level 10")
+        /// that pay rewards in your game. <paramref name="context"/> is a free label for analytics.
+        /// </summary>
+        public static void ShowOfferwall(string context = null) => Run(c => c.ShowOfferwall(context));
+
         public static void TrackEvent(string name, IDictionary<string, object> props = null) => Run(c => c.TrackEvent(name, props));
 
         /// <summary>Tells the SDK the game has credited this grant, so it stops being re-delivered.</summary>
@@ -201,6 +235,8 @@ namespace Marcusvieira88.GameAds
             OnAdLoaded = OnAdShown = OnAdClicked = OnAdClosed = null;
             OnAdFailed = null;
             OnRewardGrantRequested = null;
+            OnOfferwallOpened = OnOfferwallClosed = null;
+            OnOfferwallFailed = null;
             OnError = null;
             OnLog = null;
         }

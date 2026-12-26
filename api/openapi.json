@@ -184,7 +184,7 @@
   "info": {
     "title": "Game SDK API",
     "description": "Backend for the in-game ads SDK: session init, ad serving, tracking events and reward grants.",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "contact": {}
   },
   "tags": [],

@@ -4,7 +4,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { join } from 'path';
 import { Repository } from 'typeorm';
 import { generateCreatives } from '../creatives/designs';
-import { App, Campaign, Creative } from './entities';
+import { App, Campaign, Creative, Offer, OfferStep } from './entities';
 
 interface SeedCampaign {
   slug: string;
@@ -78,6 +78,72 @@ export const SEED_CAMPAIGNS: SeedCampaign[] = [
   },
 ];
 
+interface SeedOffer {
+  slug: string;
+  advertiser: string;
+  game: string;
+  tagline: string;
+  accentColor: string;
+  weight: number;
+  steps: OfferStep[];
+}
+
+/** Fictional games advertised on the full-page offer wall. Rewards are in the host game's points. */
+export const SEED_OFFERS: SeedOffer[] = [
+  {
+    slug: 'bubble-bakery',
+    advertiser: 'Sugarcube Studio',
+    game: 'Bubble Bakery',
+    tagline: 'Match sweets, bake cakes and pop bubbles in 300 tasty levels.',
+    accentColor: '#E8487F',
+    weight: 30,
+    steps: [
+      { id: 'open', title: 'Install and open the game', amount: 200 },
+      { id: 'level-10', title: 'Finish level 10', amount: 800 },
+      { id: 'level-40', title: 'Finish level 40', amount: 2500 },
+    ],
+  },
+  {
+    slug: 'galaxy-gardens',
+    advertiser: 'Starseed Games',
+    game: 'Galaxy Gardens',
+    tagline: 'Grow tiny planets into the cosiest galaxy in the universe.',
+    accentColor: '#22A06B',
+    weight: 25,
+    steps: [
+      { id: 'open', title: 'Install and open the game', amount: 150 },
+      { id: 'first-planet', title: 'Grow your first planet', amount: 600 },
+      { id: 'garden-15', title: 'Reach garden level 15', amount: 3000 },
+    ],
+  },
+  {
+    slug: 'sky-sprint',
+    advertiser: 'Moonlit Games',
+    game: 'Sky Sprint',
+    tagline: 'Dash across moonlit mountains. How far can you run?',
+    accentColor: '#7209B7',
+    weight: 20,
+    steps: [
+      { id: 'open', title: 'Install and open the game', amount: 150 },
+      { id: 'run-1000', title: 'Run 1,000 m in one go', amount: 900 },
+      { id: 'world-3', title: 'Unlock the third world', amount: 3500 },
+    ],
+  },
+  {
+    slug: 'puzzle-pond',
+    advertiser: 'Puzzle Pond Studio',
+    game: 'Puzzle Pond',
+    tagline: 'Slide, match and relax: 500 cosy levels.',
+    accentColor: '#118AB2',
+    weight: 15,
+    steps: [
+      { id: 'open', title: 'Install and open the game', amount: 100 },
+      { id: 'level-20', title: 'Finish level 20', amount: 700 },
+      { id: 'level-75', title: 'Finish level 75', amount: 2200 },
+    ],
+  },
+];
+
 export const DEMO_APP = {
   id: 'app_dogpark',
   key: 'app_dogpark_dev',
@@ -96,6 +162,7 @@ export class SeedService implements OnApplicationBootstrap {
     private readonly campaigns: Repository<Campaign>,
     @InjectRepository(Creative)
     private readonly creatives: Repository<Creative>,
+    @InjectRepository(Offer) private readonly offers: Repository<Offer>,
     private readonly config: ConfigService,
   ) {}
 
@@ -105,6 +172,26 @@ export class SeedService implements OnApplicationBootstrap {
     );
     if (written.length)
       this.logger.log(`Generated ${written.length} creative images`);
+
+    // Offers are seeded on their own so databases created before the offer wall get them too.
+    if ((await this.offers.count()) === 0) {
+      await this.offers.save(
+        SEED_OFFERS.map((o) => ({
+          id: `ofr_${o.slug}`,
+          advertiser: o.advertiser,
+          game: o.game,
+          tagline: o.tagline,
+          art: o.slug,
+          accentColor: o.accentColor,
+          rewardType: 'points',
+          steps: o.steps,
+          active: true,
+          weight: o.weight,
+          conversionSecret: `dev-conversion-secret-${o.slug}`,
+        })),
+      );
+      this.logger.log(`Seeded ${SEED_OFFERS.length} offers`);
+    }
 
     if ((await this.apps.count()) > 0) return;
 

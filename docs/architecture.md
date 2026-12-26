@@ -12,6 +12,7 @@ flowchart LR
     Queue["EventQueue"]
     Rewards["RewardManager"]
     Overlay["AdOverlay<br/>(uGUI built in code)"]
+    Wall["OfferwallController"]
     Api["ApiClient"]
     Transport["ITransport<br/>(UnityWebRequest)"]
     Storage["IStorage<br/>(files)"]
@@ -21,17 +22,22 @@ flowchart LR
     Ads["/v1/ads"]
     Events["/v1/events"]
     Rw["/v1/rewards/*"]
+    Offers["/v1/offers/*"]
     PB["Postback worker"]
     DB[(SQLite)]
   end
   GameServer["Game server<br/>(dev: /dev/postback-sink)"]
+  Advertiser["Advertiser server<br/>(dev: /store demo page)"]
 
   Bridge --> Facade --> Core
-  Core --> Cache & Queue & Rewards & Overlay
-  Cache & Queue & Rewards --> Api --> Transport
+  Core --> Cache & Queue & Rewards & Overlay & Wall
+  Wall --> Overlay
+  Cache & Queue & Rewards & Wall --> Api --> Transport
   Queue & Rewards --> Storage
-  Transport -- HTTPS/JSON --> Init & Ads & Events & Rw
-  Init & Ads & Events & Rw --> DB
+  Transport -- HTTPS/JSON --> Init & Ads & Events & Rw & Offers
+  Init & Ads & Events & Rw & Offers --> DB
+  Advertiser -- "HMAC-signed conversion" --> Offers
+  Offers --> PB
   Rw --> PB -- "HMAC-signed POST" --> GameServer
 ```
 
@@ -41,7 +47,7 @@ flowchart LR
 | --- | --- | --- |
 | `GameSdk` (public) | Exceptions, Unity lifecycle, the static events | HTTP, JSON |
 | `SdkCore` | Business rules: states, show flows, caps, banner rotation | Unity UI, UnityWebRequest |
-| `AdCache`, `EventQueue`, `RewardManager` | One concern each, with retry and backoff | Each other (Core wires them) |
+| `AdCache`, `EventQueue`, `RewardManager`, `OfferwallController` | One concern each, with retry and backoff | Each other (Core wires them) |
 | `ApiClient` | URLs, headers, auth refresh | What the responses mean |
 | `ITransport`, `IStorage`, `IClock`, `IAdPresenter` | The outside world | Everything above |
 
@@ -100,6 +106,36 @@ What happens if the game dies between any two steps:
 | claim, before the game credits | `GET /v1/rewards/pending` returns the grant; it is raised again |
 | crediting, before the ack | Raised again; the game's grant-id check skips it and acks |
 | ack queued, before it is sent | The ack queue is on disk; the grant is not raised again |
+
+## Offer wall
+
+```mermaid
+stateDiagram-v2
+  [*] --> Closed
+  Closed --> Loading: ShowOfferwall()
+  Loading --> Showing: offers + art downloaded
+  Loading --> Error: request failed
+  Loading --> Empty: no offers
+  Error --> Loading: Try again
+  Showing --> Starting: Play & earn
+  Starting --> Showing: click recorded, store link opened
+  Showing --> Showing: game regains focus (quiet refresh)
+  Showing --> Closed: ×
+  Error --> Closed: ×
+  Empty --> Closed: ×
+```
+
+What each step tracks and changes:
+
+| Step | Client | Server |
+| --- | --- | --- |
+| Open | `offerwall_open` custom event, game pauses on `OnOfferwallOpened` | `GET /v1/offers` reads the install's progress |
+| Play & earn | `offer_click` event, flushed at once; card switches to *Continue playing* | `POST /v1/offers/:id/start` creates (or returns) the click id |
+| Goal reached | nothing yet: the player is in the other game | The signed conversion creates a grant keyed `<clickId>:<goalId>` and queues a postback |
+| Back in the game | `OnFocus` polls pending rewards and refreshes the wall | `GET /v1/rewards/pending` returns the new grant |
+| Close | `offerwall_close` event, reward poll, game resumes on `OnOfferwallClosed` | — |
+
+An offer reward is an ordinary grant, so it inherits everything in [Rewarded ad](#rewarded-ad): at-least-once delivery, the game's grant-id check, the persisted ack queue and the signed postback.
 
 ## Tracking
 
