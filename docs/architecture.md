@@ -79,7 +79,7 @@ sequenceDiagram
   participant A as API
   participant GS as Game server
   G->>S: ShowRewarded()
-  S->>S: overlay + countdown; track impression, viewable
+  S->>S: overlay + countdown, track impression and viewable
   S->>S: countdown ends: track complete, queue claim (persisted)
   G-->>S: player closes the ad
   S->>A: POST /v1/events (flush, so the server knows it completed)

@@ -2,6 +2,10 @@
 
 Banner, interstitial and rewarded ads for Unity games, with batched tracking and reliable reward delivery. Pure C#, with no third-party dependencies.
 
+| Rewarded | Interstitial | Banner |
+| --- | --- | --- |
+| ![Rewarded](../../docs/images/rewarded.png) | ![Interstitial](../../docs/images/interstitial.png) | ![Banner](../../docs/images/collection_banner.png) |
+
 ```
 https://github.com/marcusvieira88/game-sdk.git?path=/unity/com.marcusvieira88.gamesdk#v0.1.0
 ```
