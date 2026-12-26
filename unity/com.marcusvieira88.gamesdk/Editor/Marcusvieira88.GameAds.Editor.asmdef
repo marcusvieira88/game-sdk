@@ -1,0 +1,14 @@
+{
+  "name": "Marcusvieira88.GameAds.Editor",
+  "rootNamespace": "Marcusvieira88.GameAds.Editor",
+  "references": ["Marcusvieira88.GameAds"],
+  "includePlatforms": ["Editor"],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

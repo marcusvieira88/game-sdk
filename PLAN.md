@@ -27,7 +27,7 @@ game-sdk/
         Rewards/                 RewardPoller, GrantDeduplicator (last 128 ids, persisted)
         Storage/                 SecureishPrefs, IdentityStore (install id)
         Logging/                 SdkLogger (levels, OnLog event)
-      Prefabs/                   AdOverlay.prefab, AdButton.prefab (self-initializing drop-in button)
+      Internal/Rendering/        UiKit + AdOverlay build all UI in code (no prefabs to import)
     Editor/
       GameSdkSettings.cs         ScriptableObject: app keys per platform, environment
       GameSdkSettingsWindow.cs   menu "Game SDK > Settings"
@@ -147,7 +147,7 @@ If the app is killed between steps 5 and 6, the grant shows up again via `/rewar
 
 - **Never crash or block the host:** every public method is wrapped in try/catch, errors are reported via `OnError`, and there's no work on the main thread beyond UI.
 - **Threading:** all network work runs through UnityWebRequest coroutines on a hidden `DontDestroyOnLoad` runner, and callbacks are marshalled to the main thread.
-- **Zero third-party dependencies:** JSON uses `JsonUtility` plus small hand-written DTOs, so there's no Newtonsoft version clash with the host.
+- **Zero third-party dependencies:** a ~250-line built-in JSON reader/writer (JsonUtility can't handle nulls or dictionaries), so there's no Newtonsoft version clash with the host. UI is built in code, so there are no prefabs, fonts or sprites to import.
 - **Isolation:** the SDK uses its own canvas (high sort order) and its own EventSystem check. It never touches the host's scenes or time scale, and pauses audio only if the host opts in.
 - **Versioning:** semver, CHANGELOG, `sdkVersion` sent on every request, and a server-side `minSdkVersion` gate.
 - **Privacy:** no PII collected, consent flag passed through, a random `installId` (no device ID by default), and a data-collection section in the docs.
@@ -157,7 +157,7 @@ If the app is killed between steps 5 and 6, the grant shows up again via `/rewar
 
 ---
 
-## 6. Milestones (S0–S2 done)
+## 6. Milestones (S0–S5 done)
 
 | # | Milestone | Done when |
 |---|---|---|

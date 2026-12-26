@@ -1,0 +1,25 @@
+{
+  "name": "com.marcusvieira88.gamesdk",
+  "version": "0.1.0",
+  "displayName": "Game SDK (in-game ads)",
+  "description": "Banner, interstitial and rewarded ads for Unity games, with batched tracking and reliable reward delivery. No third-party dependencies.",
+  "unity": "6000.0",
+  "dependencies": {
+    "com.unity.ugui": "2.0.0"
+  },
+  "keywords": ["ads", "rewarded", "sdk", "monetization"],
+  "author": {
+    "name": "marcusvieira88",
+    "url": "https://github.com/marcusvieira88"
+  },
+  "license": "MIT",
+  "documentationUrl": "https://github.com/marcusvieira88/game-sdk/tree/main/unity/com.marcusvieira88.gamesdk/Documentation~",
+  "changelogUrl": "https://github.com/marcusvieira88/game-sdk/blob/main/unity/com.marcusvieira88.gamesdk/CHANGELOG.md",
+  "samples": [
+    {
+      "displayName": "Basic Integration",
+      "description": "One scene with buttons for every ad format and a points counter fed by rewards.",
+      "path": "Samples~/BasicIntegration"
+    }
+  ]
+}
