@@ -10,7 +10,7 @@ The SDK shows banner, interstitial and rewarded ads inside a game, tracks impres
 | [`unity/com.marcusvieira88.gamesdk/`](unity/com.marcusvieira88.gamesdk) | Unity package (UPM): banner, interstitial and rewarded ads, tracking, rewards. No third-party dependencies | ✅ |
 | [`unity/SdkSandbox/`](unity/SdkSandbox) | Unity project used to develop and test the package | ✅ |
 
-See [PLAN.md](PLAN.md) for the design and milestones, and the [integration guide](unity/com.marcusvieira88.gamesdk/Documentation~/integration-guide.md) to add ads to a game.
+See [PLAN.md](PLAN.md) for the design and milestones, [docs/architecture.md](docs/architecture.md) for diagrams and flows, [docs/sdk-design-notes.md](docs/sdk-design-notes.md) for the lessons learned, and the [integration guide](unity/com.marcusvieira88.gamesdk/Documentation~/integration-guide.md) to add ads to a game.
 
 ## Install in a game
 

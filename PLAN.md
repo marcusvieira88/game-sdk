@@ -157,7 +157,7 @@ If the app is killed between steps 5 and 6, the grant shows up again via `/rewar
 
 ---
 
-## 6. Milestones (S0–S5 done)
+## 6. Milestones (all done: v0.1.0)
 
 | # | Milestone | Done when |
 |---|---|---|
