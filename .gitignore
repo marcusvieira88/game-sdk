@@ -1,0 +1,23 @@
+# Node / API
+node_modules/
+dist/
+coverage/
+api/data/
+.env
+*.log
+
+# Unity (sample projects / package dev)
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]serSettings/
+*.csproj
+*.sln
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/

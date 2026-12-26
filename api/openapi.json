@@ -1,0 +1,219 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "HealthController_health",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/v1/init": {
+      "post": {
+        "operationId": "InitController_init",
+        "parameters": [
+          {
+            "name": "X-App-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "app_dogpark_dev"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InitRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Start an SDK session: returns a session token and remote config",
+        "tags": [
+          "sdk"
+        ]
+      }
+    },
+    "/v1/ads": {
+      "get": {
+        "operationId": "AdsController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Request an ad for a placement. 204 = no fill.",
+        "tags": [
+          "sdk"
+        ]
+      }
+    },
+    "/v1/events": {
+      "post": {
+        "operationId": "EventsController_track",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackEventsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Send a batch of tracking events (idempotent per eventId)",
+        "tags": [
+          "sdk"
+        ]
+      }
+    },
+    "/v1/rewards/claim": {
+      "post": {
+        "operationId": "RewardsController_claim",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaimRewardDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Claim the reward of a completed rewarded ad (idempotent)",
+        "tags": [
+          "sdk"
+        ]
+      }
+    },
+    "/v1/rewards/pending": {
+      "get": {
+        "operationId": "RewardsController_pending",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Grants not yet acknowledged by the game (re-delivered until acked)",
+        "tags": [
+          "sdk"
+        ]
+      }
+    },
+    "/v1/rewards/ack": {
+      "post": {
+        "operationId": "RewardsController_ack",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AckRewardsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mark grants as credited by the game",
+        "tags": [
+          "sdk"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Game SDK API",
+    "description": "Backend for the in-game ads SDK: session init, ad serving, tracking events and reward grants.",
+    "version": "0.1.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "InitRequestDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "TrackEventsDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "ClaimRewardDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "AckRewardsDto": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  }
+}
