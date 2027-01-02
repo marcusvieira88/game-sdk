@@ -29,7 +29,7 @@ The SDK shows banner, interstitial and rewarded ads inside a game, plus a full-p
 | [`api/`](api) | NestJS + TypeScript backend: sessions, ad serving, offer wall, events, rewards, signed postbacks, admin dashboard |
 | [`unity/com.marcusvieira88.gamesdk/`](unity/com.marcusvieira88.gamesdk) | Unity package (UPM): the SDK. No third-party dependencies |
 | [`unity/SdkSandbox/`](unity/SdkSandbox) | Unity project used to develop and test the package |
-| [`docs/`](docs) | [Architecture](docs/architecture.md) and [design notes](docs/sdk-design-notes.md) (lessons learned) |
+| [`docs/`](docs) | [Architecture](docs/architecture.md), [design notes](docs/sdk-design-notes.md) (lessons learned) and an [animated explainer](docs/explainer.html) (download and open it in a browser) |
 
 ---
 
@@ -296,6 +296,7 @@ GameSdk.OnOfferwallClosed += () => Time.timeScale = 1;
 ## More
 
 - [docs/architecture.md](docs/architecture.md): diagrams of init, rewarded, offer wall and tracking flows, and crash recovery.
+- [docs/explainer.html](docs/explainer.html): an animated walkthrough of how the SDK works inside Pawfect Park, from start-up to rewards, the offer wall and the code behind each ad format. It is one self-contained file: download it and open it in a browser.
 - [docs/sdk-design-notes.md](docs/sdk-design-notes.md): what building an SDK from scratch teaches you.
 - [api/README.md](api/README.md): endpoints, error codes, postback signatures.
 - [PLAN.md](PLAN.md): the original plan and milestones.
